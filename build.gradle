@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'ink.magma'
-version = '1.3.1'
+version = '1.3.2'
 
 repositories {
     maven { url 'https://maven.aliyun.com/repository/central' }
@@ -12,6 +12,10 @@ repositories {
     maven {
         name = "spigotmc-repo"
         url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
+    }
+    maven {
+        name = "papermc-repo"
+        url = "https://repo.papermc.io/repository/maven-public/"
     }
     maven {
         name = "sonatype"
@@ -25,11 +29,17 @@ repositories {
 
 dependencies {
     compileOnly "org.spigotmc:spigot-api:1.18.2-R0.1-SNAPSHOT"
-    compileOnly 'net.md-5:bungeecord-api:1.19-R0.1-SNAPSHOT'
+    // BungeeCord API 走 PaperMC 仓库；1.19 快照已从旧仓库下线，跟随代理实际版本用 26.1
+    compileOnly 'net.md-5:bungeecord-api:26.1-R0.1-SNAPSHOT'
+    // 旧 bungeecord-api 会传递带进来的注解库，26.1 不再携带，显式声明（仅编译期使用）
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    compileOnly 'org.checkerframework:checker-qual:3.42.0'
 
     implementation "com.github.Revxrsal.Lamp:common:3.3.6"
     implementation "com.github.Revxrsal.Lamp:bukkit:3.3.6"
-    implementation "com.github.Revxrsal.Lamp:bungee:3.3.6"
+    // bungee 模块 3.3.5/3.3.6 在 JitPack 上构建失败、没有发布产物；3.3.4→3.3.6 上游只改了 bukkit 模块，
+    // common 与 bungee 源码没有变化，因此 bungee 固定用 3.3.4（common 由 bukkit 传递带入 3.3.6）
+    implementation "com.github.Revxrsal.Lamp:bungee:3.3.4"
 
     implementation "net.kyori:adventure-api:4.16.0"
     implementation "net.kyori:adventure-text-minimessage:4.16.0"
@@ -85,4 +95,8 @@ tasks.named('shadowJar', ShadowJar) {
     enableRelocation true
     relocationPrefix "ink.magma.zthpatches.libraries"
     minimize()
+    // 剔除 Lamp 3.3.6 自带的版本号解析类，换成
+    // src/main/java/ink/magma/zthpatches/libraries/revxrsal/commands/bukkit/brigadier/BukkitVersion.java
+    // 否则 MC 26.3 的 "26.3.build.2662-stable" 版本串会让它抛 NumberFormatException
+    exclude 'revxrsal/commands/bukkit/brigadier/BukkitVersion.class'
 }
